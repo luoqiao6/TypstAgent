@@ -9,6 +9,7 @@ from .layers.planner import Planner
 from .layers.react_agent import ReActAgent
 from .layers.reflection_agent import ReflectionAgent
 from .layers.integrator import Integrator
+from .pdf.preprocessor import PDFPreprocessor
 
 
 class TypstAgent:
@@ -43,6 +44,9 @@ class TypstAgent:
         self.react_agent = ReActAgent(self.llm_client, self.tool_executor)
         self.reflection_agent = ReflectionAgent(self.llm_client)
         self.integrator = Integrator()
+        
+        # 初始化PDF预处理器
+        self.preprocessor = PDFPreprocessor()
     
     def convert_pdf_to_typst(
         self,
@@ -63,33 +67,74 @@ class TypstAgent:
         print("开始PDF转Typst转换")
         print("=" * 60)
         
-        # TODO: 实现完整的转换流程
         # 1. 预处理PDF（拆分、转图片）
+        print("\n📋 阶段1: PDF预处理")
+        preprocess_result = self.preprocessor.preprocess(pdf_path)
+        total_pages = preprocess_result['total_pages']
+        
         # 2. 规划
+        print("\n📋 阶段2: 生成处理计划")
+        pdf_type = "unknown"  # TODO: 可以从MinerU分类工具获取
+        plan = self.planner.plan(
+            pdf_path,
+            total_pages=total_pages,
+            pdf_type=pdf_type
+        )
+        
         # 3. 逐页ReAct处理
-        # 4. Reflection优化
-        # 5. 整合
-        
-        # 临时占位实现
-        print(f"📄 处理PDF文件: {pdf_path}")
-        
-        # 1. 规划
-        plan = self.planner.plan(pdf_path)
-        
-        # 2. 逐页处理（占位）
+        print(f"\n📋 阶段3: 逐页处理（共 {total_pages} 页）")
         typst_pages = []
-        # TODO: 实际处理每页
         
-        # 3. 整合
+        for page_num in range(total_pages):
+            print(f"\n--- 处理第 {page_num + 1}/{total_pages} 页 ---")
+            
+            # 获取页面信息
+            page_info = self.preprocessor.get_page_info(preprocess_result, page_num)
+            if not page_info:
+                print(f"⚠️ 警告: 无法获取第 {page_num + 1} 页信息，跳过")
+                continue
+            
+            # 使用ReAct处理页面
+            typst_code = self.react_agent.process_page(page_info)
+            
+            if not typst_code:
+                print(f"⚠️ 警告: 第 {page_num + 1} 页处理失败，跳过")
+                continue
+            
+            # 使用Reflection优化
+            print(f"\n--- 优化第 {page_num + 1} 页 ---")
+            optimized_code = self.reflection_agent.optimize(
+                typst_code,
+                original_image_path=page_info['image_path'],
+                generated_image_path=None  # TODO: 需要先编译Typst生成图片
+            )
+            
+            typst_pages.append({
+                'page_num': page_num,
+                'page_index': page_num + 1,
+                'typst_code': optimized_code
+            })
+        
+        # 4. 整合
+        print(f"\n📋 阶段4: 文档整合")
         final_typst = self.integrator.integrate_pages(typst_pages)
         
-        # 4. 验证
+        # 5. 验证
+        print(f"\n📋 阶段5: 最终验证")
         validation_result = self.integrator.validate_document(final_typst, output_path)
         
         if output_path:
             with open(output_path, 'w', encoding='utf-8') as f:
                 f.write(final_typst)
             print(f"✅ Typst代码已保存到: {output_path}")
+        
+        # 清理临时文件
+        if not self.preprocessor.keep_temp_files:
+            self.preprocessor.cleanup()
+        
+        print("\n" + "=" * 60)
+        print("PDF转Typst转换完成！")
+        print("=" * 60)
         
         return final_typst
     
