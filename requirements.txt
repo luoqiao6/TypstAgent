@@ -1,0 +1,18 @@
+# TypstAgent核心依赖
+
+# LLM客户端
+openai>=1.0.0
+python-dotenv>=1.0.0
+
+# PDF处理（通过MinerU）
+# mineru>=2.7.0  # 需要根据实际情况安装
+
+# 图像处理
+Pillow>=9.0.0
+
+# 日志
+loguru>=0.7.0
+
+# 类型提示
+typing-extensions>=4.0.0
+
