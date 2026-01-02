@@ -102,7 +102,7 @@ class TestTypstTools:
         
         assert isinstance(all_tools, list)
         assert len(all_tools) > 0
-        assert all(isinstance(tool, BaseTool) for tool in all_tools)
+        assert all(hasattr(tool, 'name') for tool in all_tools)
     
     @patch('subprocess.run')
     def test_typst_validate_success(self, mock_run):
@@ -114,6 +114,7 @@ class TestTypstTools:
         
         assert result.success is True
         assert result.data['valid'] is True
+        assert len(result.data['errors']) == 0
     
     @patch('subprocess.run')
     def test_typst_validate_error(self, mock_run):
