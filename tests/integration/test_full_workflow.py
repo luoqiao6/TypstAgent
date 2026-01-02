@@ -43,6 +43,12 @@ class TestFullWorkflow:
         from src.tools.base import BaseTool, ToolResult
         
         class MockMinerUTool(BaseTool):
+            def __init__(self):
+                super().__init__(
+                    name="MockMinerUTool",
+                    description="Mock MinerU tool for testing"
+                )
+            
             def execute(self, *args, **kwargs):
                 return ToolResult(
                     success=True,
@@ -50,6 +56,12 @@ class TestFullWorkflow:
                 )
         
         class MockTypstTool(BaseTool):
+            def __init__(self):
+                super().__init__(
+                    name="MockTypstTool",
+                    description="Mock Typst tool for testing"
+                )
+            
             def execute(self, *args, **kwargs):
                 return ToolResult(
                     success=True,

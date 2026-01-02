@@ -77,15 +77,16 @@ class TestReActAgent:
     
     def test_process_page_finish_immediately(self, react_agent, mock_llm_client, sample_page_info):
         """测试立即完成的情况"""
-        mock_llm_client.think.return_value = """
+        expected_answer = "#set page(paper: \"a4\")\n这是Typst代码"
+        mock_llm_client.think.return_value = f"""
 Thought: 我已经有答案了
-Action: Finish[#set page(paper: "a4")\n这是Typst代码]
+Action: Finish[{expected_answer}]
 """
         
         result = react_agent.process_page(sample_page_info)
         
         assert result is not None
-        assert "Typst代码" in result
+        assert "Typst代码" in result or expected_answer in result
         mock_llm_client.think.assert_called()
     
     def test_process_page_tool_call(self, react_agent, mock_llm_client, tool_executor, sample_page_info):
@@ -93,6 +94,7 @@ Action: Finish[#set page(paper: "a4")\n这是Typst代码]
         # 注册一个Mock工具
         mock_tool = Mock(spec=BaseTool)
         mock_tool.name = "TestTool"
+        mock_tool.description = "Test tool description"
         mock_tool.execute = Mock(return_value=ToolResult(success=True, data="工具结果"))
         tool_executor.register_tool(tool=mock_tool)
         

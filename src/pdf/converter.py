@@ -4,7 +4,7 @@ PDF转换器
 使用MinerU工具或直接使用PDF库
 """
 import os
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Any
 from pathlib import Path
 
 # 尝试导入MinerU

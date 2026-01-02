@@ -13,9 +13,11 @@ class TestBaseTool:
     
     def test_init(self):
         """测试初始化"""
-        tool = BaseTool.__new__(BaseTool)  # 跳过抽象类检查
-        tool.name = "TestTool"
-        tool.description = "Test description"
+        class ConcreteTool(BaseTool):
+            def execute(self, *args, **kwargs):
+                return ToolResult(success=True, data="result")
+        
+        tool = ConcreteTool("TestTool", "Test description")
         
         assert tool.name == "TestTool"
         assert tool.description == "Test description"

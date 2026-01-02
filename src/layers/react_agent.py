@@ -174,7 +174,16 @@ Action: 你决定采取的行动，必须是以下格式之一:
             (thought, action) 元组
         """
         thought_match = re.search(r"Thought:\s*(.*?)(?:\n|$)", text, re.DOTALL)
-        action_match = re.search(r"Action:\s*(.*?)(?:\n|$)", text, re.DOTALL)
+        # 对于Action，需要特殊处理Finish[...]格式，因为它可能包含换行符
+        # 先尝试匹配到下一个Thought或Action之前，或者文件末尾
+        action_match = re.search(
+            r"Action:\s*(.*?)(?=\n(?:Thought|Action):|$)", 
+            text, 
+            re.DOTALL
+        )
+        # 如果没有匹配到，回退到原来的方式
+        if not action_match:
+            action_match = re.search(r"Action:\s*(.*?)(?:\n|$)", text, re.DOTALL)
         
         thought = thought_match.group(1).strip() if thought_match else None
         action = action_match.group(1).strip() if action_match else None
@@ -206,7 +215,8 @@ Action: 你决定采取的行动，必须是以下格式之一:
         Returns:
             最终答案
         """
-        match = re.match(r"Finish\[(.*)\]", action)
+        # 使用 DOTALL 标志以匹配包含换行符的内容
+        match = re.match(r"Finish\[(.*)\]", action, re.DOTALL)
         if match:
             return match.group(1)
         return action

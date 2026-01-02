@@ -18,9 +18,13 @@ class TestPDFPreprocessing:
     
     @patch('src.pdf.splitter.PDFIUM_AVAILABLE', True)
     @patch('src.pdf.splitter.pdfium.PdfDocument')
-    def test_pdf_splitter_get_page_count(self, mock_pdf_doc_class, temp_dir):
+    @patch('os.path.exists')
+    def test_pdf_splitter_get_page_count(self, mock_exists, mock_pdf_doc_class, temp_dir):
         """测试PDF拆分器获取页数"""
         from src.pdf.splitter import PDFSplitter
+        
+        # Mock文件存在
+        mock_exists.return_value = True
         
         # Mock PDF文档
         mock_doc = Mock()
@@ -35,9 +39,14 @@ class TestPDFPreprocessing:
     @patch('src.pdf.converter.MINERU_AVAILABLE', False)
     @patch('src.pdf.converter.PDFIUM_AVAILABLE', True)
     @patch('src.pdf.converter.pdfium.PdfDocument')
-    def test_pdf_converter_convert(self, mock_pdf_doc_class, temp_dir):
+    @patch('os.path.exists')
+    @patch('os.makedirs')
+    def test_pdf_converter_convert(self, mock_makedirs, mock_exists, mock_pdf_doc_class, temp_dir):
         """测试PDF转换器"""
         from src.pdf.converter import PDFConverter
+        
+        # Mock文件存在
+        mock_exists.return_value = True
         
         # Mock PDF文档和页面
         mock_doc = Mock()
