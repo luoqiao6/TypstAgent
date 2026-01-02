@@ -98,8 +98,29 @@ class TypstAgent:
         注册所有工具
         这个方法应该在初始化后调用，注册MinerU等工具
         """
-        # TODO: 注册MinerU工具
-        # TODO: 注册Typst工具
-        # TODO: 注册质量评估工具
-        pass
+        from .tools import MinerUTools, TypstTools, QualityTools
+        
+        # 注册MinerU工具
+        if MinerUTools.is_available():
+            mineru_tools = MinerUTools()
+            self.tool_executor.register_tools(mineru_tools.get_all_tools())
+            print("✅ MinerU工具已注册")
+        else:
+            print("⚠️ MinerU未安装，相关工具不可用")
+        
+        # 注册Typst工具
+        if TypstTools.is_available():
+            typst_tools = TypstTools()
+            self.tool_executor.register_tools(typst_tools.get_all_tools())
+            print("✅ Typst工具已注册")
+        else:
+            print("⚠️ Typst未安装，相关工具不可用")
+        
+        # 注册质量评估工具
+        if QualityTools.is_available():
+            quality_tools = QualityTools()
+            self.tool_executor.register_tools(quality_tools.get_all_tools())
+            print("✅ 质量评估工具已注册")
+        else:
+            print("⚠️ 图像处理库未安装，质量评估工具不可用")
 

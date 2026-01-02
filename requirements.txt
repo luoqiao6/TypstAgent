@@ -4,11 +4,13 @@
 openai>=1.0.0
 python-dotenv>=1.0.0
 
-# PDF处理（通过MinerU）
+# PDF处理（通过MinerU，可选）
 # mineru>=2.7.0  # 需要根据实际情况安装
+# pypdfium2>=4.0.0  # MinerU依赖
 
-# 图像处理
+# 图像处理（质量评估工具需要）
 Pillow>=9.0.0
+numpy>=1.20.0
 
 # 日志
 loguru>=0.7.0
