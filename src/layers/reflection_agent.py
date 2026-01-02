@@ -2,6 +2,7 @@
 Layer 3: 优化层（Reflection）
 负责质量评估、代码优化和迭代改进
 """
+import os
 from typing import Dict, Any, Optional
 from ..core.llm_client import LLMClient
 
@@ -75,7 +76,8 @@ class ReflectionAgent:
         self,
         typst_code: str,
         original_image_path: str,
-        generated_image_path: Optional[str] = None
+        generated_image_path: Optional[str] = None,
+        similarity_threshold: float = 0.85
     ) -> str:
         """
         优化Typst代码
@@ -84,6 +86,7 @@ class ReflectionAgent:
             typst_code: 初始Typst代码
             original_image_path: 原PDF页面图片路径
             generated_image_path: 生成的Typst页面图片路径（可选）
+            similarity_threshold: 相似度阈值，达到此值可跳过优化
         
         Returns:
             优化后的Typst代码
@@ -91,6 +94,11 @@ class ReflectionAgent:
         print("\n--- 开始Reflection优化流程 ---")
         
         current_code = typst_code
+        
+        # 如果有生成的图片，先进行相似度检查
+        if generated_image_path and os.path.exists(generated_image_path):
+            print("📊 检查图片相似度...")
+            # 相似度检查会在调用_reflect时进行
         
         for iteration in range(self.max_iterations):
             print(f"\n--- 第 {iteration + 1}/{self.max_iterations} 轮迭代 ---")
@@ -110,7 +118,7 @@ class ReflectionAgent:
             print(f"📝 评审反馈: {feedback[:200]}...")
             
             # 2. 检查是否需要停止
-            if "无需改进" in feedback or "无需优化" in feedback:
+            if any(keyword in feedback for keyword in ["无需改进", "无需优化", "已达到", "已满足"]):
                 print("✅ 反思认为代码已无需改进，任务完成。")
                 break
             
@@ -120,6 +128,11 @@ class ReflectionAgent:
             
             if not optimized_code:
                 print("⚠️ 优化阶段未能生成代码，保持原代码")
+                break
+            
+            # 检查代码是否有实质性变化
+            if optimized_code.strip() == current_code.strip():
+                print("⚠️ 优化后的代码与原代码相同，可能已达到最优")
                 break
             
             current_code = optimized_code

@@ -16,20 +16,41 @@ class ReActAgent:
     
     # ReAct提示词模板
     REACT_PROMPT_TEMPLATE = """
-你是一个有能力调用外部工具的PDF转Typst转换专家。
+你是一个专业的PDF转Typst转换专家，有能力调用外部工具来完成任务。
 
-可用工具如下:
+## 任务目标
+将PDF页面转换为Typst代码，尽可能还原原PDF的排版样式和内容。
+
+## 可用工具
 {tools}
 
+## 页面信息
+- 页面图片路径: {page_image_path}
+- 单页PDF路径: {page_pdf_path}
+- 页码: {page_num}
+
+## 工作流程建议
+1. 首先使用MinerUParse工具解析PDF页面，获取布局和内容信息
+2. 分析页面结构（文本、图片、表格等）
+3. 根据解析结果生成Typst代码
+4. 使用TypstValidate工具验证代码语法
+5. 如果语法正确，使用Finish输出最终Typst代码
+
+## 输出格式
 请严格按照以下格式进行回应:
 
 Thought: 你的思考过程，用于分析问题、拆解任务和规划下一步行动。
 Action: 你决定采取的行动，必须是以下格式之一:
 - `{{tool_name}}[{{tool_input}}]`: 调用一个可用工具
-- `Finish[最终答案]`: 当你认为已经获得最终答案时
+- `Finish[Typst代码]`: 当你生成完整的Typst代码时，将代码放在Finish[]中
 
-现在，请开始解决以下问题:
-Question: {question}
+## 注意事项
+- Typst代码必须语法正确
+- 图片路径使用相对路径
+- 注意字体、字号、颜色等样式设置
+- 保持段落和章节的层级关系
+
+现在，请开始处理这个页面:
 
 历史记录:
 {history}
@@ -62,17 +83,24 @@ Question: {question}
         处理单个PDF页面
         
         Args:
-            page_info: 页面信息，包含图片路径、PDF路径等
+            page_info: 页面信息，包含:
+                - page_num: 页码
+                - page_index: 页面索引
+                - pdf_path: 单页PDF路径
+                - image_path: 页面图片路径
         
         Returns:
             生成的Typst代码，如果失败则返回None
         """
-        print(f"\n--- 开始处理页面 {page_info.get('page_num', '?')} ---")
+        page_num = page_info.get('page_num', 0)
+        page_index = page_info.get('page_index', page_num + 1)
+        page_image_path = page_info.get('image_path', '')
+        page_pdf_path = page_info.get('pdf_path', '')
+        
+        print(f"\n--- 开始处理页面 {page_index} ---")
         
         self.history = []  # 重置历史记录
         current_step = 0
-        
-        question = f"将PDF页面转换为Typst代码。页面信息: {page_info}"
         
         while current_step < self.max_steps:
             current_step += 1
@@ -80,11 +108,13 @@ Question: {question}
             
             # 1. 格式化提示词
             tools_desc = self.tool_executor.get_available_tools()
-            history_str = "\n".join(self.history) if self.history else "无"
+            history_str = "\n".join(self.history) if self.history else "无（这是第一步）"
             
             prompt = self.REACT_PROMPT_TEMPLATE.format(
                 tools=tools_desc,
-                question=question,
+                page_image_path=page_image_path,
+                page_pdf_path=page_pdf_path,
+                page_num=page_num,
                 history=history_str
             )
             
