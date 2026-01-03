@@ -9,22 +9,35 @@ from pathlib import Path
 from .base import BaseTool, ToolResult
 
 # 尝试导入MinerU相关模块
+# 核心功能（基础PDF处理）
+MINERU_AVAILABLE = False
+HYBRID_ANALYZE_AVAILABLE = False
+
 try:
     from mineru.utils.pdf_image_tools import load_images_from_pdf
     from mineru.utils.pdf_classify import classify
     from mineru.utils.enum_class import ImageType
-    from mineru.backend.hybrid.hybrid_analyze import doc_analyze as hybrid_doc_analyze
     from mineru.utils.pdf_text_tool import get_page
     from mineru.utils.pdf_image_tools import cut_image, get_crop_img
     from mineru.data.data_reader_writer import FileBasedDataWriter
     import pypdfium2 as pdfium
     MINERU_AVAILABLE = True
-except ImportError:
-    MINERU_AVAILABLE = False
+except ImportError as e:
     # 定义一个默认的ImageType枚举，避免NameError
     class ImageType:
         PIL = "PIL"
-    print("⚠️ 警告: MinerU未安装，相关功能将不可用")
+    print("⚠️ 警告: MinerU核心模块未安装，相关功能将不可用")
+    print(f"   导入错误: {e}")
+
+# 可选功能（需要torch等额外依赖）
+if MINERU_AVAILABLE:
+    try:
+        from mineru.backend.hybrid.hybrid_analyze import doc_analyze as hybrid_doc_analyze
+        HYBRID_ANALYZE_AVAILABLE = True
+    except ImportError:
+        # hybrid_analyze需要torch等依赖，如果未安装不影响基础功能
+        HYBRID_ANALYZE_AVAILABLE = False
+        hybrid_doc_analyze = None
 
 
 class MinerUParseTool(BaseTool):
@@ -68,6 +81,13 @@ class MinerUParseTool(BaseTool):
             return ToolResult(success=False, error=error)
         
         try:
+            # 检查hybrid_analyze是否可用
+            if not HYBRID_ANALYZE_AVAILABLE:
+                return ToolResult(
+                    success=False,
+                    error="MinerU高级解析功能不可用（需要安装torch等依赖）。请运行: pip install 'mineru[all]' 或 pip install torch"
+                )
+            
             # 读取PDF
             with open(pdf_path, 'rb') as f:
                 pdf_bytes = f.read()
