@@ -21,6 +21,9 @@ try:
     MINERU_AVAILABLE = True
 except ImportError:
     MINERU_AVAILABLE = False
+    # 定义一个默认的ImageType枚举，避免NameError
+    class ImageType:
+        PIL = "PIL"
     print("⚠️ 警告: MinerU未安装，相关功能将不可用")
 
 

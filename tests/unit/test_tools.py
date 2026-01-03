@@ -87,6 +87,8 @@ class TestMinerUTools:
             assert isinstance(all_tools, list)
             assert len(all_tools) > 0
             assert all(isinstance(tool, BaseTool) for tool in all_tools)
+    
+    # 注意：更详细的MinerU工具测试在 test_mineru_tools.py 中
 
 
 class TestTypstTools:

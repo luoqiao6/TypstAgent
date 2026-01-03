@@ -14,6 +14,9 @@ try:
     MINERU_AVAILABLE = True
 except ImportError:
     MINERU_AVAILABLE = False
+    # 定义一个默认的ImageType枚举，避免NameError
+    class ImageType:
+        PIL = "PIL"
 
 # 尝试导入PDF处理库
 try:
@@ -21,11 +24,13 @@ try:
     PDFIUM_AVAILABLE = True
 except ImportError:
     PDFIUM_AVAILABLE = False
-    try:
-        from pdf2image import convert_from_path
-        PDF2IMAGE_AVAILABLE = True
-    except ImportError:
-        PDF2IMAGE_AVAILABLE = False
+
+# 尝试导入pdf2image
+try:
+    from pdf2image import convert_from_path
+    PDF2IMAGE_AVAILABLE = True
+except ImportError:
+    PDF2IMAGE_AVAILABLE = False
 
 
 class PDFConverter:
